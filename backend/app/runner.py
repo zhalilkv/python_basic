@@ -65,16 +65,35 @@ def _truncate(text):
     return text
 
 
-def _run(args, stdin_text, timeout, memory_mb):
-    # "-I" (isolated mode) ignores PYTHON* environment variables, so UTF-8 is
-    # switched on with "-X utf8"; without it Windows uses cp1251 and emoji fail.
+# Every child program starts by switching its pipes to UTF-8. Without this,
+# Python on Windows talks to pipes in the ANSI code page (e.g. cp1251) and
+# crashes on emoji. "-I" ignores PYTHONIOENCODING, so it is done in code.
+_UTF8_PRELUDE = """
+import sys
+for _stream in (sys.stdin, sys.stdout, sys.stderr):
+    _stream.reconfigure(encoding="utf-8", errors="replace")
+del _stream
+"""
+
+# Runs the learner's program from main.py so tracebacks name "<your code>".
+_PROGRAM = _UTF8_PRELUDE + """
+with open("main.py", encoding="utf-8") as _f:
+    _src = _f.read()
+exec(compile(_src, "<your code>", "exec"), {"__name__": "__main__"})
+"""
+
+
+def _run(program, stdin_text, timeout, memory_mb, user_code=None):
     with tempfile.TemporaryDirectory(prefix="pyb-run-") as workdir:
+        if user_code is not None:
+            with open(os.path.join(workdir, "main.py"), "w", encoding="utf-8") as f:
+                f.write(user_code)
         env = {"PYTHONIOENCODING": "utf-8", "PYTHONDONTWRITEBYTECODE": "1", "PATH": os.defpath}
         if os.name == "nt" and "SYSTEMROOT" in os.environ:
             env["SYSTEMROOT"] = os.environ["SYSTEMROOT"]  # Python on Windows needs it to start
         try:
             proc = subprocess.run(
-                [sys.executable, "-I", "-X", "utf8", *args],
+                [sys.executable, "-I", "-X", "utf8", "-c", _UTF8_PRELUDE + program],
                 input=stdin_text,
                 capture_output=True,
                 text=True,
@@ -101,7 +120,7 @@ def _run(args, stdin_text, timeout, memory_mb):
 
 def run_code(code, stdin_text="", timeout=5, memory_mb=256):
     """Run a whole program and return what it printed."""
-    result = _run(["-c", code], stdin_text, timeout, memory_mb)
+    result = _run(_PROGRAM, stdin_text, timeout, memory_mb, user_code=code)
     if isinstance(result, RunResult):
         return result
     stdout, stderr, rc = result
@@ -151,7 +170,7 @@ def check_exercise(code, tests, timeout=5, memory_mb=256):
     """Run the learner's code and the exercise tests; return a RunResult with .tests."""
     marker = "__REPORT_" + secrets.token_hex(16) + "__"
     payload = json.dumps({"code": code, "tests": tests, "marker": marker})
-    result = _run(["-c", _HARNESS], payload, timeout, memory_mb)
+    result = _run(_HARNESS, payload, timeout, memory_mb)
     if isinstance(result, RunResult):
         result.tests = [{"call": t["call"], "expected": t["expected"], "got": "—", "passed": False}
                         for t in tests]
@@ -175,8 +194,16 @@ def check_exercise(code, tests, timeout=5, memory_mb=256):
 
 
 def _clean_traceback(text):
-    """Hide harness frames so learners only see the lines that matter to them."""
+    """Hide the runner's own frames so learners only see lines from their code."""
     if not text:
         return ""
-    lines = [ln for ln in text.splitlines() if 'File "<string>"' not in ln]
+    lines, skipping = [], False
+    for line in text.splitlines():
+        if 'File "<string>"' in line:
+            skipping = True          # drop this frame header ...
+            continue
+        if skipping and line.startswith("    "):
+            continue                 # ... and its source line / ^^^ markers
+        skipping = False
+        lines.append(line)
     return _truncate("\n".join(lines).strip())

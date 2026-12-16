@@ -156,3 +156,9 @@ def test_streak():
             assert "streak_3" in gamification.earned_badges(1)
             gamification.touch_streak(1, date(2026, 1, 10))
             assert db.execute("SELECT streak FROM users").fetchone()[0] == 1
+
+
+def test_child_uses_utf8_on_every_os():
+    r = run_code('import sys\nprint(sys.flags.utf8_mode, sys.stdout.encoding)\nprint(input() + " 🐍")', "Аня")
+    assert r.ok, r.stderr
+    assert r.stdout == "1 utf-8\nАня 🐍\n"

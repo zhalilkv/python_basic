@@ -66,13 +66,15 @@ def _truncate(text):
 
 
 def _run(args, stdin_text, timeout, memory_mb):
+    # "-I" (isolated mode) ignores PYTHON* environment variables, so UTF-8 is
+    # switched on with "-X utf8"; without it Windows uses cp1251 and emoji fail.
     with tempfile.TemporaryDirectory(prefix="pyb-run-") as workdir:
         env = {"PYTHONIOENCODING": "utf-8", "PYTHONDONTWRITEBYTECODE": "1", "PATH": os.defpath}
         if os.name == "nt" and "SYSTEMROOT" in os.environ:
             env["SYSTEMROOT"] = os.environ["SYSTEMROOT"]  # Python on Windows needs it to start
         try:
             proc = subprocess.run(
-                [sys.executable, "-I", *args],
+                [sys.executable, "-I", "-X", "utf8", *args],
                 input=stdin_text,
                 capture_output=True,
                 text=True,

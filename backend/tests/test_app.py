@@ -162,3 +162,24 @@ def test_child_uses_utf8_on_every_os():
     r = run_code('import sys\nprint(sys.flags.utf8_mode, sys.stdout.encoding)\nprint(input() + " 🐍")', "Аня")
     assert r.ok, r.stderr
     assert r.stdout == "1 utf-8\nАня 🐍\n"
+
+
+def test_utf8_prelude_works_even_when_console_is_not_utf8():
+    """Simulate Windows (cp1251) with an ASCII console and UTF-8 mode turned off."""
+    import subprocess, sys
+    from app.runner import _UTF8_PRELUDE
+    learner = 'print(input() + " \\U0001f40d")'  # ASCII source, emoji only at run time
+    cmd = [sys.executable, "-I", "-X", "utf8=0", "-c", _UTF8_PRELUDE + learner]
+    env = {"LC_ALL": "C", "PATH": "/usr/bin:/bin"}
+    without = subprocess.run([*cmd[:-1], learner], input="Аня".encode(),
+                             capture_output=True, env=env)
+    assert without.returncode != 0  # the bug: the console cannot encode it
+    fixed = subprocess.run(cmd, input="Аня".encode(), capture_output=True, env=env)
+    assert fixed.returncode == 0, fixed.stderr
+    assert fixed.stdout.decode("utf-8") == "Аня 🐍\n"
+
+
+def test_playground_traceback_shows_only_learner_code():
+    r = run_code("x = 1\n1 / 0")
+    assert 'File "<your code>", line 2' in r.stderr
+    assert "exec(" not in r.stderr and "<string>" not in r.stderr

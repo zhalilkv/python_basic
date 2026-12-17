@@ -101,6 +101,24 @@ npm run dev
 cd backend && python -m pytest -q
 ```
 
+## Размещение в интернете (Vercel + PythonAnywhere)
+
+- **Бэкенд** (Flask + SQLite) работает на [PythonAnywhere](https://www.pythonanywhere.com): там есть постоянный диск,
+  поэтому база SQLite не стирается.
+- **Фронтенд** (React) размещается на [Vercel](https://vercel.com) из папки `frontend/` (Root Directory = `frontend`).
+- Файл `frontend/vercel.json` перенаправляет запросы `/api/...` на PythonAnywhere. Для браузера это один сайт,
+  поэтому вход и cookie работают. Вместо `YOUR_USERNAME` в нём нужно указать своё имя на PythonAnywhere.
+- WSGI-файл на PythonAnywhere:
+
+```python
+import os, sys
+os.environ["SECRET_KEY"] = "длинная случайная строка"
+path = "/home/YOUR_USERNAME/python_basic/backend"
+if path not in sys.path:
+    sys.path.insert(0, path)
+from run import app as application
+```
+
 ## Геймификация: правила
 
 - +10 XP за каждый **новый** правильный ответ в квизе (улучшение рекорда), +50 XP за задачу,

@@ -10,6 +10,7 @@ network (see README).
 import json
 import os
 import secrets
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -59,6 +60,31 @@ def _limits(timeout, memory_mb):
     return apply
 
 
+def python_executable():
+    """Path of a Python interpreter for running learners' code.
+
+    Under uWSGI (e.g. on PythonAnywhere) sys.executable is the uWSGI binary,
+    not Python, so look for the interpreter of the current virtualenv instead.
+    The PYTHON_RUNNER environment variable overrides the choice.
+    """
+    override = os.environ.get("PYTHON_RUNNER")
+    if override:
+        return override
+    exe = sys.executable or ""
+    if os.path.basename(exe).lower().startswith("python"):
+        return exe
+    candidates = [
+        os.path.join(sys.prefix, "bin", "python3"),
+        os.path.join(sys.prefix, "Scripts", "python.exe"),
+        shutil.which("python3"),
+        shutil.which("python"),
+    ]
+    for candidate in candidates:
+        if candidate and os.path.exists(candidate):
+            return candidate
+    return exe
+
+
 def _truncate(text):
     if len(text) > MAX_OUTPUT:
         return text[:MAX_OUTPUT] + "\n... output truncated ..."
@@ -93,7 +119,7 @@ def _run(program, stdin_text, timeout, memory_mb, user_code=None):
             env["SYSTEMROOT"] = os.environ["SYSTEMROOT"]  # Python on Windows needs it to start
         try:
             proc = subprocess.run(
-                [sys.executable, "-I", "-X", "utf8", "-c", _UTF8_PRELUDE + program],
+                [python_executable(), "-I", "-X", "utf8", "-c", _UTF8_PRELUDE + program],
                 input=stdin_text,
                 capture_output=True,
                 text=True,

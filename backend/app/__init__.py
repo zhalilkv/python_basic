@@ -24,15 +24,17 @@ def create_app(test_config=None):
     from . import db
     db.init_app(app)
 
-    from . import api, auth
+    from . import api, auth, teacher
     app.register_blueprint(auth.bp)
     app.register_blueprint(api.bp)
+    app.register_blueprint(teacher.bp)
 
     @app.before_request
     def require_json_for_writes():
         # Simple CSRF defence: a cross-site HTML form cannot send a JSON body
         # with this custom header, so every state-changing request must have it.
-        if request.method == "POST" and request.headers.get("X-Requested-With") != "PythonBasics":
+        if request.method in ("POST", "PUT", "PATCH", "DELETE") \
+                and request.headers.get("X-Requested-With") != "PythonBasics":
             return jsonify(error="Missing X-Requested-With header"), 400
 
     @app.errorhandler(HTTPException)

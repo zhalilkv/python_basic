@@ -9,7 +9,7 @@ const BOSSES = ['👾', '🐛', '🦖', '🐙', '🐉', '🤖', '👹', '🧙‍
 
 export default function BossFight({ lesson, onFinished }) {
   const ex = lesson.exercise
-  const boss = BOSSES[(lesson.number - 1) % BOSSES.length]
+  const boss = BOSSES[((lesson.number || 1) - 1) % BOSSES.length]
   const [code, setCode] = useState(lesson.progress.saved_code || ex.starter)
   const [result, setResult] = useState(null)
   const [running, setRunning] = useState(false)

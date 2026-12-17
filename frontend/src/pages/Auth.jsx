@@ -11,6 +11,7 @@ export default function Auth({ mode }) {
   const [password, setPassword] = useState('')
   const [avatars, setAvatars] = useState([])
   const [avatar, setAvatar] = useState('🐍')
+  const [groupCode, setGroupCode] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
@@ -26,7 +27,7 @@ export default function Auth({ mode }) {
     setBusy(true)
     try {
       if (isLogin) await login(username, password)
-      else await register(username, password, avatar)
+      else await register(username, password, avatar, groupCode.trim())
       navigate('/map')
     } catch (err) {
       setError(err.message)
@@ -59,6 +60,12 @@ export default function Auth({ mode }) {
           <input type="password" value={password} onChange={(e) => setPassword(e.target.value)}
                  placeholder="минимум 6 символов" autoComplete={isLogin ? 'current-password' : 'new-password'} required />
         </label>
+        {!isLogin && (
+          <label>Код группы <span className="muted small">(необязательно)</span>
+            <input value={groupCode} onChange={(e) => setGroupCode(e.target.value.toUpperCase())}
+                   placeholder="например, K7QX2M — выдаёт преподаватель" maxLength={6} />
+          </label>
+        )}
         {error && <div className="alert">{error}</div>}
         <button className="btn btn-primary btn-lg btn-block" disabled={busy}>
           {isLogin ? 'Войти' : 'Начать игру 🚀'}

@@ -24,8 +24,8 @@ export function AuthProvider({ children }) {
     const { user } = await api.post('/auth/login', { username, password })
     setUser(user)
   }
-  const register = async (username, password, avatar) => {
-    const { user } = await api.post('/auth/register', { username, password, avatar })
+  const register = async (username, password, avatar, groupCode) => {
+    const { user } = await api.post('/auth/register', { username, password, avatar, group_code: groupCode })
     setUser(user)
   }
   const logout = async () => {

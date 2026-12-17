@@ -39,6 +39,7 @@ export default function CourseMap() {
       <div className="path">
         {lessons.map((l, i) => {
           const side = ['center', 'right', 'center', 'left'][i % 4]
+          const locked = l.status === 'locked' && user.role !== 'teacher'
           const node = (
             <>
               <div className={`node node-${l.status} ${l === current ? 'pulse' : ''}`}>
@@ -53,7 +54,7 @@ export default function CourseMap() {
           )
           return (
             <div key={l.slug} className={`path-step path-${side}`}>
-              {l.status === 'locked'
+              {locked
                 ? <div className="node-wrap locked" title="Сначала пройди предыдущий урок">{node}</div>
                 : <Link to={`/lesson/${l.slug}`} className="node-wrap" title={l.summary}>{node}</Link>}
             </div>

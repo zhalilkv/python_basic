@@ -53,6 +53,7 @@ LESSONS = [
                            "<code>\"Привет, Аня!\"</code>.",
             "starter": 'def greet(name):\n    # верните строку-приветствие\n    return ""\n',
             "hint": "Используйте f-строку: return f\"Привет, {name}!\"",
+            "solution": 'def greet(name):\n    return f"Привет, {name}!"\n',
             "tests": [
                 {"call": 'greet("Аня")', "expected": "'Привет, Аня!'"},
                 {"call": 'greet("Python")', "expected": "'Привет, Python!'"},
@@ -103,6 +104,7 @@ LESSONS = [
                            "результат до 1 знака после запятой.",
             "starter": "def to_celsius(f):\n    pass\n",
             "hint": "return round((f - 32) * 5 / 9, 1)",
+            "solution": 'def to_celsius(f):\n    return round((f - 32) * 5 / 9, 1)\n',
             "tests": [
                 {"call": "to_celsius(212)", "expected": "100.0"},
                 {"call": "to_celsius(32)", "expected": "0.0"},
@@ -152,6 +154,7 @@ LESSONS = [
                            "(без учёта регистра и пробелов), иначе <code>False</code>.",
             "starter": "def is_palindrome(text):\n    pass\n",
             "hint": "Уберите пробелы replace(\" \", \"\"), приведите к lower() и сравните со срезом [::-1].",
+            "solution": 'def is_palindrome(text):\n    cleaned = text.replace(" ", "").lower()\n    return cleaned == cleaned[::-1]\n',
             "tests": [
                 {"call": 'is_palindrome("level")', "expected": "True"},
                 {"call": 'is_palindrome("Python")', "expected": "False"},
@@ -196,6 +199,7 @@ LESSONS = [
                            "иначе <code>\"F\"</code>.",
             "starter": "def grade(score):\n    pass\n",
             "hint": "Проверяйте условия от большего к меньшему: if, elif, elif, else.",
+            "solution": 'def grade(score):\n    if score >= 90:\n        return "A"\n    elif score >= 75:\n        return "B"\n    elif score >= 50:\n        return "C"\n    else:\n        return "F"\n',
             "tests": [
                 {"call": "grade(95)", "expected": "'A'"},
                 {"call": "grade(75)", "expected": "'B'"},
@@ -243,6 +247,7 @@ LESSONS = [
                            "кратных 5, <code>\"FizzBuzz\"</code> для кратных 15, иначе само число строкой.",
             "starter": "def fizzbuzz(n):\n    result = []\n    # ваш цикл здесь\n    return result\n",
             "hint": "Сначала проверьте делимость на 15, потом на 3 и на 5. Добавляйте в список через append().",
+            "solution": 'def fizzbuzz(n):\n    result = []\n    for i in range(1, n + 1):\n        if i % 15 == 0:\n            result.append("FizzBuzz")\n        elif i % 3 == 0:\n            result.append("Fizz")\n        elif i % 5 == 0:\n            result.append("Buzz")\n        else:\n            result.append(str(i))\n    return result\n',
             "tests": [
                 {"call": "fizzbuzz(5)", "expected": "['1', '2', 'Fizz', '4', 'Buzz']"},
                 {"call": "fizzbuzz(15)[-1]", "expected": "'FizzBuzz'"},
@@ -289,6 +294,7 @@ LESSONS = [
                            "список только из чётных чисел исходного списка, сохраняя порядок.",
             "starter": "def only_evens(numbers):\n    pass\n",
             "hint": "Генератор списка: [n for n in numbers if n % 2 == 0]",
+            "solution": 'def only_evens(numbers):\n    return [n for n in numbers if n % 2 == 0]\n',
             "tests": [
                 {"call": "only_evens([1, 2, 3, 4, 5, 6])", "expected": "[2, 4, 6]"},
                 {"call": "only_evens([1, 3, 5])", "expected": "[]"},
@@ -334,6 +340,7 @@ LESSONS = [
                            "Слова разделены пробелами.",
             "starter": "def word_count(text):\n    counts = {}\n    # ваш код\n    return counts\n",
             "hint": "for word in text.lower().split(): counts[word] = counts.get(word, 0) + 1",
+            "solution": 'def word_count(text):\n    counts = {}\n    for word in text.lower().split():\n        counts[word] = counts.get(word, 0) + 1\n    return counts\n',
             "tests": [
                 {"call": 'word_count("кот пёс кот")', "expected": "{'кот': 2, 'пёс': 1}"},
                 {"call": 'word_count("Python python PYTHON")', "expected": "{'python': 3}"},
@@ -379,6 +386,7 @@ LESSONS = [
                            "Если скидка больше 100, считайте её равной 100.",
             "starter": "def final_price(price, discount=10):\n    pass\n",
             "hint": "discount = min(discount, 100); return round(price * (100 - discount) / 100, 2)",
+            "solution": 'def final_price(price, discount=10):\n    discount = min(discount, 100)\n    return round(price * (100 - discount) / 100, 2)\n',
             "tests": [
                 {"call": "final_price(200)", "expected": "180.0"},
                 {"call": "final_price(99, 50)", "expected": "49.5"},

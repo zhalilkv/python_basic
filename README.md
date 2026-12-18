@@ -19,13 +19,23 @@
 | 🏅 **Значки** | 10 достижений, всплывающие поздравления и конфетти |
 | 🏆 **Рейтинг** | таблица лидеров с пьедесталом |
 | 🧪 **Песочница** | свободный запуск любого Python-кода с вводом `input()` |
+| 👩‍🏫 **Панель преподавателя** | группы с кодом для вступления, прогресс каждого студента, статистика трудных вопросов и задач, редактор уроков |
 
 ## Технологии
 
 - **Frontend:** React 18, React Router, Vite, CodeMirror 6 (редактор кода с подсветкой Python), canvas-confetti
 - **Backend:** Python 3, Flask (REST API), SQLite
 - **Выполнение кода:** отдельный процесс Python с ограничениями по времени, памяти и размеру файлов
-- **Тесты:** pytest (15 тестов: API, геймификация, проверка задач, запуск кода)
+- **Как стать преподавателем:** зарегистрируйтесь на сайте, затем в папке `backend` выполните
+(в Git Bash на Windows — `.venv/Scripts/python -m flask --app run.py make-teacher ИМЯ`):
+
+```bash
+flask --app run.py make-teacher ИМЯ
+```
+
+В меню появится пункт «👩‍🏫 Преподаватель». Студенты вступают в группу по коду при регистрации или в профиле.
+
+**Тесты:** pytest (15 тестов: API, геймификация, проверка задач, запуск кода)
 
 ## Архитектура
 
@@ -37,7 +47,10 @@ python_basic/
 │   │   ├── auth.py          # регистрация, вход, выход (сессии, хэш паролей)
 │   │   ├── api.py           # уроки, квизы, задачи, песочница, профиль, рейтинг
 │   │   ├── gamification.py  # XP, уровни, звёзды, серии, значки
-│   │   ├── content.py       # учебный контент: теория, вопросы, задачи с тестами
+│   │   ├── teacher.py       # API панели преподавателя: группы, статистика, редактор уроков
+│   │   ├── lessons_repo.py  # чтение и запись уроков в базе данных
+│   │   ├── sanitize.py      # очистка HTML в текстах уроков (защита от XSS)
+│   │   ├── content.py       # начальный курс: им заполняется пустая база
 │   │   ├── runner.py        # изолированный запуск кода ученика и проверка тестов
 │   │   └── db.py            # схема и подключение SQLite
 │   ├── tests/               # pytest
@@ -95,10 +108,37 @@ npm run dev
 **Продакшен-вариант (один сервер):** `npm run build` в `frontend/`, затем запустите только Flask —
 он сам отдаёт собранное приложение на http://localhost:5000.
 
+**Как стать преподавателем:** зарегистрируйтесь на сайте, затем в папке `backend` выполните
+(в Git Bash на Windows — `.venv/Scripts/python -m flask --app run.py make-teacher ИМЯ`):
+
+```bash
+flask --app run.py make-teacher ИМЯ
+```
+
+В меню появится пункт «👩‍🏫 Преподаватель». Студенты вступают в группу по коду при регистрации или в профиле.
+
 **Тесты:**
 
 ```bash
 cd backend && python -m pytest -q
+```
+
+## Размещение в интернете (Vercel + PythonAnywhere)
+
+- **Бэкенд** (Flask + SQLite) работает на [PythonAnywhere](https://www.pythonanywhere.com): там есть постоянный диск,
+  поэтому база SQLite не стирается.
+- **Фронтенд** (React) размещается на [Vercel](https://vercel.com) из папки `frontend/` (Root Directory = `frontend`).
+- Файл `frontend/vercel.json` перенаправляет запросы `/api/...` на PythonAnywhere. Для браузера это один сайт,
+  поэтому вход и cookie работают. Вместо `YOUR_USERNAME` в нём нужно указать своё имя на PythonAnywhere.
+- WSGI-файл на PythonAnywhere:
+
+```python
+import os, sys
+os.environ["SECRET_KEY"] = "длинная случайная строка"
+path = "/home/YOUR_USERNAME/python_basic/backend"
+if path not in sys.path:
+    sys.path.insert(0, path)
+from run import app as application
 ```
 
 ## Геймификация: правила

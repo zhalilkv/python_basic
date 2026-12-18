@@ -1,8 +1,8 @@
 """Game mechanics: experience points (XP), levels, daily streaks, stars and badges."""
 from datetime import date, timedelta
 
-from .content import LESSONS
 from .db import get_db
+from .lessons_repo import list_lessons
 
 # --- XP rewards -------------------------------------------------------------
 XP_PER_CORRECT_ANSWER = 10
@@ -87,17 +87,20 @@ def lesson_states(user_id):
     progress = get_progress(user_id)
     states = []
     previous_done = True  # the first lesson is always open
-    for lesson in LESSONS:
+    for lesson in list_lessons():
         row = progress.get(lesson["slug"])
         done = is_completed(row)
         status = "completed" if done else ("open" if previous_done else "locked")
-        states.append({"slug": lesson["slug"], "status": status, "stars": lesson_stars(row)})
+        states.append({"slug": lesson["slug"], "title": lesson["title"], "icon": lesson["icon"],
+                       "summary": lesson["summary"], "status": status, "stars": lesson_stars(row)})
         previous_done = done
     return states
 
 
-def is_unlocked(user_id, slug):
-    return any(s["slug"] == slug and s["status"] != "locked" for s in lesson_states(user_id))
+def is_unlocked(user, slug):
+    if user["role"] == "teacher":
+        return True  # teachers may open any lesson to preview it
+    return any(s["slug"] == slug and s["status"] != "locked" for s in lesson_states(user["id"]))
 
 
 # --- XP, streaks, badges ----------------------------------------------------
@@ -138,9 +141,11 @@ def check_badges(user_id):
     """Award every badge whose condition is now met; return the newly earned ones."""
     db = get_db()
     user = db.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
+    states = lesson_states(user_id)
     progress = get_progress(user_id)
-    rows = list(progress.values())
-    completed = sum(1 for r in rows if is_completed(r))
+    rows = [progress[s["slug"]] for s in states if s["slug"] in progress]
+    completed = sum(1 for s in states if s["status"] == "completed")
+    total = len(states)
 
     conditions = {
         "first_steps": completed >= 1,
@@ -149,10 +154,10 @@ def check_badges(user_id):
         "explorer": user["runs"] >= 10,
         "streak_3": user["streak"] >= 3,
         "streak_7": user["streak"] >= 7,
-        "halfway": completed >= len(LESSONS) / 2,
+        "halfway": total > 0 and completed >= total / 2,
         "perfectionist": sum(1 for r in rows if lesson_stars(r) == 3) >= 3,
         "level_5": level_info(user["xp"])["level"] >= 5,
-        "master": completed == len(LESSONS),
+        "master": total > 0 and completed == total,
     }
     already = earned_badges(user_id)
     new = [bid for bid, ok in conditions.items() if ok and bid not in already]
@@ -166,17 +171,24 @@ def user_summary(user_id):
     db = get_db()
     user = db.execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
     states = lesson_states(user_id)
+    group = None
+    if user["group_id"] is not None:
+        row = db.execute("SELECT id, name FROM study_groups WHERE id = ?", (user["group_id"],)).fetchone()
+        group = dict(row) if row else None
     return {
         "id": user["id"],
         "username": user["username"],
         "avatar": user["avatar"],
+        "role": user["role"],
+        "group": group,
+        "last_active": user["last_active"],
         "streak": user["streak"],
         "runs": user["runs"],
         "level": level_info(user["xp"]),
         "completed_lessons": sum(1 for s in states if s["status"] == "completed"),
-        "total_lessons": len(LESSONS),
+        "total_lessons": len(states),
         "stars": sum(s["stars"] for s in states),
-        "max_stars": 3 * len(LESSONS),
+        "max_stars": 3 * len(states),
         "badges_count": len(earned_badges(user_id)),
     }
 

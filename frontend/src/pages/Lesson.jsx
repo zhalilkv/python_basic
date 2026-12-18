@@ -34,7 +34,7 @@ export default function Lesson() {
       <div className="lesson-head">
         <Link to="/map" className="btn btn-ghost btn-sm">← Карта</Link>
         <div>
-          <small className="muted">Уровень {lesson.number}</small>
+          <small className="muted">{lesson.number ? `Уровень ${lesson.number}` : '📝 Черновик — студенты его не видят'}</small>
           <h1>{lesson.icon} {lesson.title}</h1>
         </div>
         <div className="stars big">{[0, 1, 2].map((i) => <span key={i} className={i < p.stars ? 'on' : ''}>★</span>)}</div>

@@ -8,11 +8,20 @@ import Lesson from './pages/Lesson'
 import Playground from './pages/Playground'
 import Leaderboard from './pages/Leaderboard'
 import Profile from './pages/Profile'
+import TeacherDashboard from './pages/teacher/TeacherDashboard'
+import LessonEditor from './pages/teacher/LessonEditor'
 
 function Private({ children }) {
   const { user, loading } = useAuth()
   if (loading) return <div className="loader">🐍</div>
   return user ? children : <Navigate to="/login" replace />
+}
+
+function TeacherOnly({ children }) {
+  const { user, loading } = useAuth()
+  if (loading) return <div className="loader">🐍</div>
+  if (!user) return <Navigate to="/login" replace />
+  return user.role === 'teacher' ? children : <Navigate to="/map" replace />
 }
 
 export default function App() {
@@ -30,6 +39,9 @@ export default function App() {
           <Route path="/playground" element={<Playground />} />
           <Route path="/leaderboard" element={<Leaderboard />} />
           <Route path="/profile" element={<Private><Profile /></Private>} />
+          <Route path="/teacher" element={<TeacherOnly><TeacherDashboard /></TeacherOnly>} />
+          <Route path="/teacher/lessons/new" element={<TeacherOnly><LessonEditor /></TeacherOnly>} />
+          <Route path="/teacher/lessons/:slug" element={<TeacherOnly><LessonEditor /></TeacherOnly>} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>

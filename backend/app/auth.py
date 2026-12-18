@@ -23,6 +23,17 @@ def load_logged_in_user():
         g.user = get_db().execute("SELECT * FROM users WHERE id = ?", (user_id,)).fetchone()
 
 
+def teacher_required(view):
+    @functools.wraps(view)
+    def wrapped(**kwargs):
+        if g.user is None:
+            abort(401, description="Войдите в аккаунт, чтобы продолжить.")
+        if g.user["role"] != "teacher":
+            abort(403, description="Этот раздел доступен только преподавателю.")
+        return view(**kwargs)
+    return wrapped
+
+
 def login_required(view):
     @functools.wraps(view)
     def wrapped(**kwargs):
@@ -50,10 +61,17 @@ def register():
     if len(password) < 6:
         abort(400, description="Пароль должен быть не короче 6 символов.")
     db = get_db()
+    group_id = None
+    group_code = str(data.get("group_code") or "").strip().upper()
+    if group_code:
+        group = db.execute("SELECT id FROM study_groups WHERE code = ?", (group_code,)).fetchone()
+        if group is None:
+            abort(400, description="Группа с таким кодом не найдена. Проверьте код или оставьте поле пустым.")
+        group_id = group["id"]
     try:
         cur = db.execute(
-            "INSERT INTO users (username, password_hash, avatar) VALUES (?, ?, ?)",
-            (username, generate_password_hash(password), avatar),
+            "INSERT INTO users (username, password_hash, avatar, group_id) VALUES (?, ?, ?, ?)",
+            (username, generate_password_hash(password), avatar, group_id),
         )
         db.commit()
     except sqlite3.IntegrityError:

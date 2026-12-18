@@ -183,3 +183,15 @@ def test_playground_traceback_shows_only_learner_code():
     r = run_code("x = 1\n1 / 0")
     assert 'File "<your code>", line 2' in r.stderr
     assert "exec(" not in r.stderr and "<string>" not in r.stderr
+
+
+def test_runner_finds_python_when_running_under_uwsgi(monkeypatch):
+    import sys
+    from app import runner
+    monkeypatch.delenv("PYTHON_RUNNER", raising=False)
+    monkeypatch.setattr(sys, "executable", "/usr/local/bin/uwsgi")
+    exe = runner.python_executable()
+    assert "uwsgi" not in exe and "python" in exe.lower()
+    assert run_code("print('ok')").stdout == "ok\n"
+    monkeypatch.setenv("PYTHON_RUNNER", "/custom/python")
+    assert runner.python_executable() == "/custom/python"

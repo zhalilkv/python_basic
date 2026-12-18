@@ -15,6 +15,7 @@ export default function Navbar() {
         {user && <NavLink to="/map">🗺️ Карта</NavLink>}
         <NavLink to="/playground">🧪 Песочница</NavLink>
         <NavLink to="/leaderboard">🏆 Рейтинг</NavLink>
+        {user?.role === 'teacher' && <NavLink to="/teacher">👩‍🏫 Преподаватель</NavLink>}
       </nav>
       {user ? (
         <div className="nav-user">
